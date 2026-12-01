@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "video": "Presentacion_Suegra.mp4",
+  "style": "referencia",
+  "strategy": "captions",
+  "title": {"line1": "¿Quieres", "line2": "aprender español?", "start": 0, "end": 3.8},
+  "end": {"start": 92.45, "line1": "Reserva hoy", "line2": "tu clase de prueba"},
+  "captions": {"maxWords": 5, "from": 3.8},
+  "zoom": {"peak": 1.08, "duration": 0.35, "mode": "pulse", "keywords": ["seguro", "encanta", "personas", "logros", "natural", "fluidez", "comprometida", "errores", "familia", "lugares", "sesión", "rectificar", "conocerte"]},
+  "overlays": [
+    {"kind": "emoji", "file": "1f3e0", "start": 5.5, "end": 8.8, "x": 570, "y": 560, "size": 110},
+    {"kind": "label", "text": "Soy Carolina", "start": 11.1, "end": 12.7, "x": 170, "y": 400, "dir": "right"},
+    {"kind": "fx", "component": "score-stamp", "start": 12.7, "end": 16.3, "cues": [12.83], "props": {"text": "+20 años", "sub": "enseñando español"}},
+    {"kind": "item", "n": 1, "text": "Confianza", "start": 29.17, "end": 30.45},
+    {"kind": "item", "n": 2, "text": "Ambiente agradable", "start": 31.63, "end": 33.0},
+    {"kind": "item", "n": 3, "text": "100% en español", "start": 36.37, "end": 37.95},
+    {"kind": "item", "n": 4, "text": "Conversación", "start": 42.79, "end": 44.0},
+    {"kind": "item", "n": 5, "text": "Vida real", "start": 52.0, "end": 53.6},
+    {"kind": "fx", "component": "scribble-swap", "start": 59.5, "end": 64.4, "props": {"no": "dificultad", "yes": "oportunidad", "noAt": 0.77, "yesAt": 3.39}},
+    {"kind": "emoji", "file": "1f33f", "start": 66.3, "end": 69.0, "x": 570, "y": 560, "size": 110},
+    {"kind": "fx", "component": "score-stamp", "start": 82.0, "end": 85.4, "cues": [82.23], "props": {"text": "¡Atrévete!", "sub": "a hablar"}}
+  ],
+  "scenes": [],
+  "sfx": [],
+  "music": {"file": "calm__coffeeshop.mp3", "volume": 0.12}
+}

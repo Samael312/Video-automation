@@ -36,6 +36,7 @@ const PERMITIDAS = [
   'Bash(npm run inspect *)',
   'Bash(npm run validate *)',
   'Bash(npm run preview *)',
+  'Bash(npm run plan-diff *)',
   'Bash(npm run draft-motion *)',
   'Bash(npm run matte *)',
   'Bash(npm run emoji *)',
@@ -93,7 +94,16 @@ const CIERRE_PLAN = [
   'Si falta algo o hace falta una acción de la profe, en vez de lo anterior termina con una última línea exacta: NECESITA_ACCION: <texto en español para la profe>.',
 ].join('\n');
 
-function promptPlanificar({plan, nombre, archivo, estilo} = {}) {
+const IDIOMAS = {en: 'inglés', es: 'español'};
+
+/** Linea del prompt con el idioma de los subtitulos elegido en la web (vacia si son como se dicen). */
+function lineaSubtitulos(subtitulos) {
+  const idioma = IDIOMAS[subtitulos];
+  if (!idioma) return [];
+  return [`Subtítulos: ${idioma} (traducidos). La profe pidió que los subtítulos salgan en ${idioma}: sigue "Idioma de los subtítulos" de video-base (captions.language "${subtitulos}" y captions.lines con la traducción de cada frase). Si ella ya habla en ${idioma}, no pongas lines.`];
+}
+
+function promptPlanificar({plan, nombre, archivo, estilo, subtitulos} = {}) {
   exigir(RE_PLAN, plan, 'plan');
   exigir(RE_NOMBRE, nombre, 'nombre');
   exigir(RE_ARCHIVO, archivo, 'archivo');
@@ -101,6 +111,7 @@ function promptPlanificar({plan, nombre, archivo, estilo} = {}) {
   return [
     `Esto corre dentro de la aplicación web (modo web). Usa la skill ${skill} (y video-base) para editar media/input/${plan}/${archivo}.`,
     `La app ya hizo el paso 1 (npm run edit -- --plan-only): existen los archivos de public/${nombre}.* (transcripción y cortes). No lo repitas.`,
+    ...lineaSubtitulos(subtitulos),
     `Haz: inspect, escribir public/${nombre}.edit.json, validate (corrige hasta OK) y preview (media/output/${nombre}_preview.png). Mira el PNG con Read.`,
     'Luego DETENTE. No renderices, no corras npm run render:plan, no pidas aprobación: la profe la da en la web.',
     'No hagas preguntas: nadie lee la terminal.',
@@ -127,12 +138,24 @@ const bloqueCambios = (texto) =>
     '</cambios_profe>',
   ].join('\n');
 
+/** Reglas para pedir cambios SIN rehacer el plan: solo se toca lo que la profe pidio y se muestra la diferencia. */
+const incremental = (nombre) => [
+  `EDICIÓN INCREMENTAL (no rehagas el plan): public/${nombre}.edit.json ya está bien y la profe solo quiere ajustar algo.`,
+  `1. La app ya guardó la versión anterior en public/${nombre}.edit.prev.json. Si no existe, corre: npm run plan-diff -- ${nombre} --snapshot.`,
+  '2. Lee el plan actual y cambia SOLO lo que pide la profe, con la herramienta Edit sobre ese archivo (nunca Write del plan entero, nunca regeneres escenas, overlays, título ni estrategia que ella no mencionó). Conserva todo lo demás tal cual.',
+  `3. Para tiempos o palabras exactas, mira solo la parte que necesites con npm run inspect -- ${nombre}; no replanifiques el video.`,
+  `4. Valida (npm run validate -- ${nombre}) y corrige hasta OK.`,
+  `5. Corre npm run plan-diff -- ${nombre}: debe listar únicamente lo pedido. Si aparece algo más, devuélvelo a como estaba.`,
+  `6. Preview SOLO de lo cambiado: npm run preview -- ${nombre} --changes (media/output/${nombre}_preview.png); míralo con Read.`,
+  'En el RESUMEN final di en pocas líneas qué cambió (usa la lista de plan-diff) y qué quedó igual.',
+].join('\n');
+
 function promptCambios({nombre, texto} = {}) {
   exigir(RE_NOMBRE, nombre, 'nombre');
   return [
     'Modo web. La profe revisó el preview y pide cambios. Aplícalos a public/' + nombre + '.edit.json.',
     bloqueCambios(texto),
-    `Luego corre validate (corrige hasta OK) y regenera el preview (media/output/${nombre}_preview.png); míralo con Read.`,
+    incremental(nombre),
     'DETENTE ahí: no renderices ni corras npm run render:plan. No hagas preguntas.',
     CIERRE_PLAN,
   ].join('\n');
@@ -145,7 +168,7 @@ function promptCambiosSinSesion({nombre, texto} = {}) {
     `Modo web. Retomas una edición ya empezada: lee public/${nombre}.edit.json (el plan actual) y la skill video-base (y la skill de su "strategy").`,
     'La profe revisó el preview y pide cambios al plan.',
     bloqueCambios(texto),
-    `Aplica los cambios en public/${nombre}.edit.json, corre validate (corrige hasta OK) y regenera el preview (media/output/${nombre}_preview.png); míralo con Read.`,
+    incremental(nombre),
     'DETENTE ahí: no renderices ni corras npm run render:plan. No hagas preguntas.',
     CIERRE_PLAN,
   ].join('\n');

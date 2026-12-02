@@ -2,7 +2,7 @@
 import {el, mb, pedir, textoError, conAttr, conBloqueo, copiar, urlArchivo, enc, velocidadSubida, textoSubida, porcentaje} from './comun.js';
 import {etapa, reloj} from './etapas.js';
 import {panelRetro} from './secciones.js';
-import {W, EXT_OK, EXT_AUDIO, ESTILOS_UI, ganchos, setErr, lanzar, rutaAccion, logDetalles, pintarProgreso, recargarVideo} from './asistente.js';
+import {W, EXT_OK, EXT_AUDIO, ESTILOS_UI, SUBTITULOS_UI, ganchos, setErr, lanzar, rutaAccion, logDetalles, pintarProgreso, recargarVideo} from './asistente.js';
 
 const pintar = () => ganchos.pintar();
 
@@ -91,18 +91,33 @@ export function panelSubir() {
   empezar.addEventListener('click', async () => {
     if (!W.estilo) return;
     const estilo = W.estilo;
-    const ok = await lanzar(rutaAccion('empezar'), {estilo}, 'preparando', [empezar, rec]);
+    const ok = await lanzar(rutaAccion('empezar'), {estilo, subtitulos: W.subtitulos || 'original'}, 'preparando', [empezar, rec]);
     if (ok) pintar();
     else actualizarEmpezar();
   });
   W.nodos.pistaEmpezar = el('p', {className: 'tenue pista'});
   frag.append(
     el('section', {className: 'panel video-sec'}, el('h2', {textContent: '2. Elige el estilo'}), W.nodos.estilos, el('div', {className: 'acciones'}, rec), W.nodos.recom),
+    el('section', {className: 'panel video-sec'}, el('h2', {textContent: '3. Idioma de los subtítulos'}), panelSubtitulos()),
     el('section', {className: 'video-sec centro-acciones'}, empezar, W.nodos.pistaEmpezar),
   );
   pintarEstilos();
   pintarRecom();
   return frag;
+}
+
+/** Radio: subtítulos como se dicen o traducidos a inglés / español (Claude escribe la traducción en el plan). */
+function panelSubtitulos() {
+  if (!W.subtitulos) W.subtitulos = W.estado.subtitulos || 'original';
+  const grupo = conAttr(el('div', {className: 'estilo-grupo'}), {role: 'radiogroup', 'aria-label': 'Idioma de los subtítulos'});
+  for (const s of SUBTITULOS_UI) {
+    const radio = el('input', {type: 'radio', name: 'subtitulos', value: s.id, checked: W.subtitulos === s.id});
+    radio.addEventListener('change', () => {
+      W.subtitulos = s.id;
+    });
+    grupo.append(el('label', {className: 'estilo-card'}, radio, el('span', {className: 'estilo-in'}, el('strong', {textContent: s.titulo}), el('span', {textContent: s.texto}))));
+  }
+  return grupo;
 }
 
 export function pintarEstilos() {

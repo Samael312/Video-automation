@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "video": "WhatsApp_Video_2026-12-01_at_21_25_18.mp4",
+  "style": "referencia",
+  "strategy": "captions",
+  "title": {"line1": "¿Quieres", "line2": "aprender español?", "start": 0, "end": 3.0},
+  "end": {"start": 92.45, "line1": "Reserva hoy", "line2": "tu clase de prueba"},
+  "captions": {"maxWords": 6, "from": 3.0},
+  "zoom": {"peak": 1.06, "duration": 0.35, "mode": "pulse", "keywords": ["seguro", "encanta", "personas", "logros", "natural", "material", "fluidez", "comprometida", "errores", "familia", "lugares", "sesión", "rectificar", "conocerte"]},
+  "overlays": [
+    {"kind": "chat", "start": 3.1, "end": 10.9, "y": 20, "messages": [
+      {"text": "¿Por dónde empiezo?", "side": "left", "at": 3.2},
+      {"text": "¡Yo te ayudo!", "side": "right", "at": 8.87}
+    ]},
+    {"kind": "emoji", "file": "1f4da", "start": 12.7, "end": 16.3, "x": 150, "y": 360, "size": 100},
+    {"kind": "emoji", "file": "1f64c", "start": 24.0, "end": 26.1, "x": 1130, "y": 360, "size": 100},
+    {"kind": "item", "n": 1, "text": "Confianza", "start": 29.17, "end": 30.45},
+    {"kind": "item", "n": 2, "text": "Ambiente agradable", "start": 31.63, "end": 33.4},
+    {"kind": "item", "n": 3, "text": "100% en español", "start": 36.37, "end": 37.95},
+    {"kind": "item", "n": 4, "text": "Conversación", "start": 42.79, "end": 44.4},
+    {"kind": "item", "n": 5, "text": "Vida real", "start": 52.0, "end": 53.6},
+    {"kind": "fx", "component": "score-stamp", "side": "left", "start": 57.9, "end": 64.4, "cues": [58.06], "props": {"text": "Errores", "sub": "= oportunidad"}},
+    {"kind": "fx", "component": "dream-bubble", "side": "right", "start": 66.9, "end": 74.6, "props": {"word": "Me gusta", "wordAt": 0.1, "items": [{"text": "la naturaleza", "at": 0.25}, {"text": "mi familia", "at": 3.6}, {"text": "nuevos lugares", "at": 5.6}]}},
+    {"kind": "chat", "start": 83.7, "end": 87.6, "y": 20, "messages": [
+      {"text": "¿Y si me equivoco?", "side": "left", "at": 83.81},
+      {"text": "¡Rectificamos y seguimos!", "side": "right", "at": 85.53}
+    ]}
+  ],
+  "scenes": [],
+  "sfx": [],
+  "music": {"file": "calm__lofi1.mp3", "volume": 0.12}
+}

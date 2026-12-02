@@ -46,3 +46,4 @@ desktop.ini
 public/*.cuts.json
 
 .instalado
+public/*.edit.prev.json

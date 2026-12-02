@@ -22,7 +22,8 @@ export const matteCovers = (info: MatteInfo | null | undefined, spans: [number, 
   Boolean(info) && spans.every(([s, e]) => info!.ranges.some(([hs, he]) => hs <= s && e <= he));
 
 /** y automática para que la cabeza tape el texto: mediana del tope de la cabeza en los frames del elemento. */
-export const autoBehindY = (kind: 'title' | 'item', info: MatteInfo | null | undefined, start: number, end: number): number | undefined => {
+/** `scale`: tamano del texto respecto al vertical (horizontal ~0.78): el ajuste de arriba se escala igual. */
+export const autoBehindY = (kind: 'title' | 'item', info: MatteInfo | null | undefined, start: number, end: number, scale = 1): number | undefined => {
   if (!info) return undefined;
   const vals: number[] = [];
   for (let f = Math.floor(start * info.fps); f < Math.ceil(end * info.fps); f++) {
@@ -32,5 +33,5 @@ export const autoBehindY = (kind: 'title' | 'item', info: MatteInfo | null | und
   if (!vals.length) return undefined;
   vals.sort((a, b) => a - b);
   const median = vals[Math.floor(vals.length / 2)];
-  return Math.max(0, Math.round(median + (kind === 'title' ? TITLE_OFFSET : ITEM_OFFSET)));
+  return Math.max(0, Math.round(median + (kind === 'title' ? TITLE_OFFSET : ITEM_OFFSET) * scale));
 };

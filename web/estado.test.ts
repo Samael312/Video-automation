@@ -57,6 +57,26 @@ describe('leerEstado', () => {
     expect(e).toMatchObject({plan: 'NAVIDAD', nombre: 'EVE', fase: 'listo', estilo: null});
     expect(e.cambios).toEqual([{texto: 'a', en: ''}]);
   });
+  it('subtitulos: original por defecto; solo acepta original, en o es', () => {
+    const f = path.join(dir, 'NAVIDAD', 'EVE.estado.json');
+    expect(estado.leerEstado(dir, 'NAVIDAD', 'EVE').subtitulos).toBe('original');
+    fs.writeFileSync(f, JSON.stringify({subtitulos: 'en'}));
+    expect(estado.leerEstado(dir, 'NAVIDAD', 'EVE').subtitulos).toBe('en');
+    fs.writeFileSync(f, JSON.stringify({subtitulos: 'klingon'}));
+    expect(estado.leerEstado(dir, 'NAVIDAD', 'EVE').subtitulos).toBe('original');
+  });
+  it('listarEnProceso: solo videos empezados y no listos, con su fase', () => {
+    const w = (n: string, o: object) => fs.writeFileSync(path.join(dir, 'NAVIDAD', `${n}.estado.json`), JSON.stringify(o));
+    const entrada = {archivo: 'a.mp4', tipo: 'video', bytes: 1};
+    w('RENDER', {fase: 'renderizando', entrada});
+    w('REVIS', {fase: 'revision', entrada});
+    w('LISTO', {fase: 'listo', entrada});
+    w('VACIO', {fase: 'sin_grabar'});
+    w('SINENTRADA', {fase: 'planificando'});
+    const l = estado.listarEnProceso(dir);
+    expect(l.map((v: {nombre: string}) => v.nombre).sort()).toEqual(['RENDER', 'REVIS']);
+    expect(l.find((v: {nombre: string}) => v.nombre === 'RENDER')).toMatchObject({plan: 'NAVIDAD', fase: 'renderizando'});
+  });
   it('entrada de audio fuerza estilo voice', () => {
     fs.writeFileSync(path.join(dir, 'NAVIDAD', 'EVE.estado.json'), JSON.stringify({estilo: 'mixed', entrada: {archivo: 'EVE.m4a', tipo: 'audio', bytes: 10}}));
     expect(estado.leerEstado(dir, 'NAVIDAD', 'EVE').estilo).toBe('voice');

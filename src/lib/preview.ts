@@ -2,12 +2,33 @@ import {mapTimeNext, type Keep} from './cuts';
 import type {EditPlan} from './plan';
 import {sceneFrames} from './scenes';
 import {beatFrames, blockFrames} from '../motion/timing';
+import type {PlanDiff} from './planDiff';
 
 export type PreviewFrame = {frame: number; label: string};
 
 const MIN_FRAMES = 4;
 const AT = 0.6; // capturar al 60 % de un elemento: su animacion de entrada ya termino
 const CHAT_AT = 0.9; // el chat al final, con todas las burbujas ya visibles
+
+/**
+ * Preview de una modificacion: solo un frame por cada cambio (al 60 % de su tramo), no todo el video.
+ * null = no se puede limitar (cambia algo que afecta a todo el video, o no hay cambios): usa `previewFrames`.
+ */
+export const changedFrames = (diff: PlanDiff, keeps: Keep[], fps: number, total: number): PreviewFrame[] | null => {
+  if (diff.global || diff.changes.length === 0) return null;
+  const clamp = (f: number) => Math.max(0, Math.min(total - 1, Math.round(f)));
+  const seen = new Set<number>();
+  const out: PreviewFrame[] = [];
+  for (const c of diff.changes) {
+    if (!c.span) continue;
+    const t = c.span.start + AT * (c.span.end - c.span.start);
+    const frame = clamp(mapTimeNext(t, keeps) * fps);
+    if (seen.has(frame)) continue;
+    seen.add(frame);
+    out.push({frame, label: `cambio: ${c.text.replace(/\s+/g, ' ').slice(0, 70)}`});
+  }
+  return out.sort((a, b) => a.frame - b.frame);
+};
 
 /**
  * Frames a capturar para revisar un plan: centro de cada escena, 60 % de cada label, titulo y cierre.

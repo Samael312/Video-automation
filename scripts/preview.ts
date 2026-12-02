@@ -7,7 +7,8 @@ import path from 'node:path';
 import {getServeUrl} from './bundleCache';
 import {renderStill, selectComposition} from '@remotion/renderer';
 import {defaultPlan, type EditPlan} from '../src/lib/plan';
-import {previewFrames} from '../src/lib/preview';
+import {changedFrames, previewFrames} from '../src/lib/preview';
+import {diffPlans, formatDiff} from '../src/lib/planDiff';
 import {quantizeKeeps} from '../src/lib/cuts';
 import {loadTranscriptAndKeeps, readPublicJson, resolveVideo, ROOT} from './common';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -32,7 +33,21 @@ const main = async () => {
   const inputProps = {videoSrc: video, transcript: null, keeps: [], plan: null};
   const composition = await selectComposition({serveUrl, id: 'Edit', inputProps});
   const keeps = quantizeKeeps(rawKeeps, composition.fps);
-  const frames = previewFrames(plan, keeps, composition.fps, composition.durationInFrames);
+  // --changes: solo lo que cambio respecto a la copia anterior del plan (npm run plan-diff -- <video> --snapshot); si no se puede, completo
+  let frames = previewFrames(plan, keeps, composition.fps, composition.durationInFrames);
+  if (process.argv.includes('--changes')) {
+    const prev = readPublicJson<EditPlan>(`${name}.edit.prev.json`);
+    if (!prev) console.log('(--changes: no hay copia anterior del plan; preview completo)');
+    else {
+      const diff = diffPlans(prev, plan);
+      console.log(`
+CAMBIOS RESPECTO A LA VERSION ANTERIOR (${diff.changes.length}):
+${formatDiff(diff)}`);
+      const solo = changedFrames(diff, keeps, composition.fps, composition.durationInFrames);
+      if (solo && solo.length) frames = solo;
+      else console.log('(--changes: el cambio afecta a todo el video o no hay cambios visibles; preview completo)');
+    }
+  }
 
   const {stills: dir, sheet} = outputPaths(ROOT, name);
   fs.rmSync(dir, {recursive: true, force: true});

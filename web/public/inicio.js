@@ -1,7 +1,9 @@
 // Inicio: "¿Que quieres hacer hoy?" (tarjetas fijas en index.html) + los ultimos videos terminados.
 import {$, el, tag, fecha, pedir, urlArchivo, rutaVideo, NOMBRE_OK} from './comun.js';
+import {mostrarEnProceso} from './proceso.js';
 
 export async function mostrarInicio() {
+  mostrarEnProceso('proceso-sec', 'proceso-lista');
   const lista = $('ultimos-lista');
   lista.replaceChildren(el('p', {className: 'vacio', textContent: 'Cargando…'}));
   const r = await pedir('/api/videos');

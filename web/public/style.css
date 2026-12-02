@@ -347,6 +347,15 @@ a.primario.enlace { color: #fff; }
 .video-card:hover { transform: translateY(-2px); box-shadow: var(--sombra-2); }
 .mini-video { display: block; width: 100%; height: 220px; background: #000; object-fit: contain; }
 .video-card-cuerpo { padding: 16px 20px 18px; }
+.proceso-card { position: relative; cursor: pointer; border: 2px solid var(--rose-100); background: linear-gradient(180deg, #fff, var(--pink-50)); }
+.proceso-card.trabajando { border-color: var(--rose-600); }
+.proceso-enlace { display: block; text-decoration: none; color: inherit; }
+.proceso-borrar { position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); cursor: pointer; font-size: 16px; line-height: 1; }
+.proceso-borrar:hover { background: #ffe4e6; }
+.proceso-estado { display: inline-block; margin-bottom: 8px; padding: 3px 10px; border-radius: 999px; background: var(--pink-50); color: var(--primary); font: 700 12px var(--sans); }
+.proceso-ir { display: block; margin-top: 10px; font: 700 14px var(--sans); color: var(--primary); }
+.menu-badge { margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--rose-600); color: #fff; font: 800 12px var(--sans); text-align: center; }
+.menu-item[aria-current="page"] .menu-badge { background: #fff; color: var(--rose-600); }
 .video-card h3 { margin: 0 0 8px; font: 800 17px/1.25 var(--display); color: var(--slate-900); overflow-wrap: anywhere; }
 .video-card .acciones { margin-top: 4px; gap: 8px; }
 .video-card .error-linea { margin: 10px 0 0; font-size: 13px; padding: 8px 12px; }

@@ -10,6 +10,8 @@ import {matteInfoFile, type MatteInfo} from './lib/matte';
 import {quantizeKeeps, totalFrames} from './lib/cuts';
 import type {CutsFile} from './lib/types';
 import {AbsoluteFill} from 'remotion';
+import {getVideoMetadata} from '@remotion/media-utils';
+import {formatOf, sizeOf} from './lib/format';
 import {GsapDemo} from './scenes/generated/gsap-demo';
 import {referencia} from './styles/referencia/theme';
 
@@ -21,6 +23,16 @@ const GsapTest: React.FC = () => (
 );
 
 const FPS = 30;
+
+/** Formato del video normalizado (vertical 720x1280 u horizontal 1280x720). Si no se puede leer, vertical. */
+const videoSize = async (videoSrc: string) => {
+  try {
+    const m = await getVideoMetadata(staticFile(videoSrc));
+    return sizeOf(formatOf(m.width, m.height));
+  } catch {
+    return sizeOf('portrait');
+  }
+};
 
 export const Root: React.FC = () => (
   <>
@@ -46,7 +58,7 @@ export const Root: React.FC = () => (
     <Composition
       id="Edit"
       component={Edit}
-      width={720}
+      width={720} // vertical por defecto; calculateMetadata lo pone en 1280x720 si el video normalizado es horizontal (16:9)
       height={1280}
       fps={FPS}
       durationInFrames={FPS * 20}
@@ -65,7 +77,8 @@ export const Root: React.FC = () => (
         // behind: matte.json da la altura de la cabeza para colocar el texto solo
         const matteRes = usesBehind(plan) ? await fetch(staticFile(matteInfoFile(props.videoSrc))) : null;
         const matte: MatteInfo | null = matteRes?.ok ? await matteRes.json() : null;
-        return {durationInFrames: totalFrames(keeps, FPS), props: {...props, transcript, keeps, plan, matte}};
+        const size = await videoSize(props.videoSrc);
+        return {durationInFrames: totalFrames(keeps, FPS), width: size.width, height: size.height, props: {...props, transcript, keeps, plan, matte}};
       }}
     />
   </>

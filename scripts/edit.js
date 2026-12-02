@@ -37,7 +37,7 @@ const steps = [
   ...(input.kind === 'script' ? [['voz IA', `npx tsx scripts/tts.ts "${video}"`]] : []),
   audioOnly
     ? ['audio a video', `npx tsx scripts/audio-to-video.ts "${input.source}" "public/${publicVideo}"`]
-    : ['normalizar video (mp4/mov -> mp4 720x1280 30 fps)', `node scripts/normalize_video.js "${video}" "${publicMp4(video, root)}"`],
+    : ['normalizar video (mp4/mov -> mp4 720x1280 o 1280x720 segun el formato, 30 fps)', `node scripts/normalize_video.js "${video}" "${publicMp4(video, root)}"`],
   ...(noClean ? [] : [['limpiar audio', `"${py}" pipeline/audio_clean.py "public/${publicVideo}"`]]),
   // se transcribe el mp4 normalizado: mismos tiempos que el render (un mov puede tener fps variable)
   ['transcribir', () => transcribir()],

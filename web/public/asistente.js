@@ -12,6 +12,11 @@ export const ESTILOS_UI = [
   {id: 'mixed', titulo: 'Mixto', texto: 'La profe cuenta, las escenas remarcan'},
   {id: 'voice', titulo: 'Voz', texto: 'Solo voz, todo motion'},
 ];
+export const SUBTITULOS_UI = [
+  {id: 'original', titulo: 'Como se dicen', texto: 'Los subtítulos en el idioma del video'},
+  {id: 'en', titulo: 'En inglés', texto: 'Traducidos al inglés'},
+  {id: 'es', titulo: 'En español', texto: 'Traducidos al español'},
+];
 export const PASOS = ['Subir', 'Preparar', 'Plan', 'Revisar', 'Render', 'Listo'];
 
 // W: el video abierto (null si no hay); los demas modulos lo leen (vinculo vivo) y mutan sus campos.
@@ -88,6 +93,7 @@ export function aplicarVideo(datos) {
   W.archivos = datos.archivos || {};
   W.mensaje = datos.estado.mensaje || '';
   if (datos.estado.estilo && !W.estilo) W.estilo = datos.estado.estilo;
+  if (datos.estado.subtitulos && !W.subtitulos) W.subtitulos = datos.estado.subtitulos;
 }
 
 export async function recargarVideo() {

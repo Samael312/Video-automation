@@ -1,7 +1,9 @@
 // Mis videos: todo lo editado (estado listo o en media/output/edited).
+import {mostrarEnProceso} from './proceso.js';
 import {$, el, tag, fecha, pedir, textoError, conAttr, conBloqueo, copiar, urlArchivo, rutaVideo, NOMBRE_OK} from './comun.js';
 
 export async function mostrarVideos() {
+  mostrarEnProceso('proceso-sec-videos', 'proceso-lista-videos');
   const lista = $('videos-lista');
   lista.replaceChildren(el('p', {className: 'vacio', textContent: 'Cargando…'}));
   const r = await pedir('/api/videos');

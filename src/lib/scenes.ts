@@ -23,13 +23,14 @@ export const sceneEnvelope = (frame: number, duration: number, inFrames: number,
 };
 
 /** Estilo de una escena segun su transicion; `env` va de 0 (fuera) a 1 (dentro), igual que `sceneEnvelope`. */
-export const transitionStyle = (kind: SceneTransition | undefined, env: number): CSSProperties => {
+/** `width`: ancho del frame (720 vertical, 1280 horizontal) para los desplazamientos laterales. */
+export const transitionStyle = (kind: SceneTransition | undefined, env: number, width = 720): CSSProperties => {
   const e = Math.max(0, Math.min(1, env));
   switch (kind) {
     case 'slide-left':
-      return {opacity: 1, transform: `translateX(${(1 - e) * -720}px)`};
+      return {opacity: 1, transform: `translateX(${(1 - e) * -width}px)`};
     case 'slide-right':
-      return {opacity: 1, transform: `translateX(${(1 - e) * 720}px)`};
+      return {opacity: 1, transform: `translateX(${(1 - e) * width}px)`};
     case 'wipe':
       return {opacity: 1, clipPath: `circle(${(e * 80).toFixed(2)}% at 50% 50%)`};
     case 'zoom':

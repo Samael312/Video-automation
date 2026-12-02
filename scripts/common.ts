@@ -1,4 +1,5 @@
 // Utilidades compartidas por los CLIs en TypeScript (validate, inspect, preview).
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import type {CutsFile, Transcript} from '../src/lib/types';
@@ -40,6 +41,19 @@ export const loadTranscriptAndKeeps = (name: string): {transcript: Transcript; k
   const cuts = readPublicJson<CutsFile>(`${name}.cuts.json`);
   if (!cuts) console.warn(`AVISO: falta public/${name}.cuts.json; el video se renderizara SIN cortes de silencio (genera los cortes con pipeline/cut.py)`);
   return {transcript, keeps: cuts ? cuts.keeps : [{start: 0, end: transcript.duration}]};
+};
+
+/** Tamano del mp4 normalizado en public/ (ffprobe); null si no existe o no se puede leer. */
+export const videoFrame = (video: string): {width: number; height: number} | null => {
+  const f = path.join(PUBLIC, video);
+  if (!fs.existsSync(f)) return null;
+  try {
+    const out = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0:s=x', f]).toString().trim();
+    const [width, height] = out.split('x').map(Number);
+    return width > 0 && height > 0 ? {width, height} : null;
+  } catch {
+    return null;
+  }
 };
 
 export const knownEmojis = (): string[] =>

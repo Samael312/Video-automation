@@ -20,6 +20,8 @@ Un archivo `media/output/edited/NOMBRE/NOMBRE_caption.txt`, en la misma carpeta 
 Por qué A: <una frase>
 ```
 
+> **Video 16:9 horizontal:** el caption sirve igual (TikTok también acepta horizontal), pero si el usuario va a subirlo a YouTube, entrega además un **título** (≤ 70 caracteres, la frase de búsqueda primero) y una **descripción** de 2–3 líneas; los hashtags, 3–5, solo si el usuario los pide.
+
 ## Reglas del caption
 - **Primera línea = el gancho.** TikTok muestra poco sobre el video: que dé ganas de ver o de leer más. Nunca empieces con saludo, hashtag ni con lo que ya dice el título del video.
 - **Palabras que la gente busca.** TikTok indexa el caption: incluye la frase de búsqueda natural del tema ("qué significa X", "cómo se dice X en inglés", "palabras en inglés", "error común en inglés") y las palabras en inglés del video, bien escritas.

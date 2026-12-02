@@ -1,6 +1,6 @@
 # Manual de uso: editor automático de TikToks
 
-Este proyecto edita los videos de la profe de inglés para TikTok (720x1280, 30 fps): corta silencios, pone subtítulos animados, zoom, labels, emojis, escenas animadas y sonidos. Todo corre en tu PC y es gratis.
+Este proyecto edita los videos de la profe de inglés para TikTok (vertical 9:16, 720x1280) y también videos **horizontales 16:9** (1280x720), a 30 fps: el formato de salida es el de la entrada: corta silencios, pone subtítulos animados, zoom, labels, emojis, escenas animadas y sonidos. Todo corre en tu PC y es gratis.
 
 Tú le pasas un video a Claude Code con una skill. Claude escribe un **plan de edición**, te muestra una hoja de capturas y, **solo si dices que sí**, renderiza el video final.
 
@@ -27,7 +27,7 @@ La primera transcripción descarga el modelo WhisperX `medium` (~1.5 GB) y tarda
 
 ## 2. Flujo diario
 
-1. Copia el video grabado a `media/input/` (por ejemplo `media/input/IDIOM1.mp4`). Sirve también `.mov` del iPhone (incluso HDR): se pasa solo a 720x1280, 30 fps y colores normales. El resultado siempre es `.mp4`.
+1. Copia el video grabado a `media/input/` (por ejemplo `media/input/IDIOM1.mp4`). Sirve también `.mov` del iPhone (incluso HDR): se pasa solo a 720x1280 (vertical) o 1280x720 (si lo grabaste horizontal, 16:9), 30 fps y colores normales. Un video horizontal **no se recorta a vertical**: se edita en horizontal sin tapar nunca la cara de la profe: título, gancho y cierre en la columna izquierda, ítems y chat en la derecha, subtítulos abajo, y las escenas y bloques de motion en un panel lateral mientras la profe se desplaza al otro lado; las skills deciden la edición según lo que dice la profe. La nota de voz y el guion (`/edit-voice`) siempre salen verticales. El resultado siempre es `.mp4`.
 2. Abre Claude Code en la carpeta del proyecto.
 3. Escribe **una** de estas skills con la ruta del video:
 
@@ -36,6 +36,12 @@ La primera transcripción descarga el modelo WhisperX `medium` (~1.5 GB) y tarda
 | Profe siempre en cámara | `/edit-captions media/input/IDIOM1.mp4` |
 | Escenas animadas protagonistas | `/edit-motion media/input/IDIOM1.mp4` |
 | Mezcla (1–3 escenas) | `/edit-mixed media/input/IDIOM1.mp4` |
+
+3a. **Pedir cambios sin rehacer todo.** En la revisión, o en un video ya listo (Mis videos → "Abrir · pedir cambios"), escribe qué quieres cambiar. Claude ya no replanifica el video: guarda una copia del plan, cambia solo lo que pediste, compara las dos versiones y te enseña **solo los momentos que cambiaron** en la vista previa, con la lista de diferencias. Si el cambio afecta a todo el video (música, zoom, estilo, subtítulos) la vista previa sale completa. Luego apruebas y se renderiza de nuevo.
+
+3a'. **Volver a un video en proceso.** Si sales de la pantalla de un video mientras se prepara o se renderiza, no se pierde: en Inicio y en Mis videos aparece la sección **En proceso** con un botón "Ver cómo va" / "Continuar".
+
+3b. **Idioma de los subtítulos (opcional).** Por defecto salen en el idioma en que habla la profe. Si quieres otro, pídelo al escribir la skill (p. ej. `/edit-mixed media/input/IDIOM1.mp4 con subtítulos en inglés`) o, en la web, elígelo en "3. Idioma de los subtítulos" (como se dicen / en inglés / en español). Claude traduce frase por frase y las escribe en el plan (`captions.lines`); las palabras en inglés que la profe enseña no se tocan.
 
 4. Claude transcribe, corta y escribe el plan. Luego te muestra:
    - un **resumen** (gancho, escenas, overlays, cierre, duración), y

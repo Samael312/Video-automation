@@ -8,7 +8,8 @@ import {motionShare, motionWarnings} from '../src/lib/motion';
 import {themes} from '../src/styles/themes';
 import {GENERATED} from '../src/scenes/generated';
 import {emojiDirsOf} from '../src/lib/propAssets';
-import {knownEmojis, knownEmojis3d, knownMusic, knownSfx, loadTranscriptAndKeeps, PUBLIC, readPublicJson, resolveVideo} from './common';
+import {knownEmojis, knownEmojis3d, knownMusic, knownSfx, loadTranscriptAndKeeps, PUBLIC, readPublicJson, resolveVideo, videoFrame} from './common';
+import {formatOf} from '../src/lib/format';
 
 const {name, video} = resolveVideo(process.argv[2], 'npm run validate -- <video>');
 const {transcript, keeps} = loadTranscriptAndKeeps(name);
@@ -25,6 +26,7 @@ const ctx = {
   knownEmojis3d: knownEmojis3d(),
   knownMusic: knownMusic(),
   knownSfx: knownSfx(),
+  frame: videoFrame(video) ?? undefined,
   // carpeta de emojis de cada componente generado, leida de su codigo (src/scenes/generated/<nombre>.tsx)
   generatedEmojiDirs: Object.fromEntries(
     Object.keys(GENERATED).map((c) => {
@@ -49,4 +51,5 @@ if (motionPlan?.motion) {
   }
   console.log(motionPlan.strategy === 'voice' ? 'voice: motion cubre todo el video' : `motion: ${Math.round(motionShare(motionPlan, keeps) * 100)} % de la duracion final`);
 }
-console.log(`OK: ${name}.edit.json valido`);
+const frame = ctx.frame;
+console.log(`OK: ${name}.edit.json valido${frame ? ` (${formatOf(frame.width, frame.height) === 'landscape' ? '16:9 horizontal' : '9:16 vertical'} ${frame.width}x${frame.height})` : ''}`);

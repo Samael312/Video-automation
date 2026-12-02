@@ -22,6 +22,8 @@ Si el video explica una regla o una pronunciación paso a paso, sugiere `edit-mo
 - `zoom.keywords`: todas las palabras en inglés enseñadas.
 - `captions.maxWords`: 4–5 (ritmo rápido).
 
+- En **16:9 horizontal** los subtítulos van abajo en una línea y los `item` arriba sin esconderlos; ver "Video horizontal 16:9" en `video-base`.
+
 ## Qué evitar
 - Escenas de cualquier tipo.
 - Más de 2 overlays a la vez en pantalla.

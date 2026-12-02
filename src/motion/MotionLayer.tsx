@@ -6,6 +6,9 @@ import type {Block, MotionPlan} from '../lib/motion';
 import type {Word} from '../lib/types';
 import type {Theme} from '../styles/themes';
 import {Background} from './Background';
+import {Stage} from '../lib/Stage';
+import {SidePanel} from '../lib/SidePanel';
+import type {PanelSide} from '../lib/sidePanels';
 import {LAYOUT_UI} from './layouts';
 import {leadDelays} from './leadTiming';
 import {palette} from './palette';
@@ -22,10 +25,10 @@ const BeatView: React.FC<{children: React.ReactNode}> = ({children}) => {
   const f = useCurrentFrame();
   return f < BLUR_FRAMES ? (
     <CameraMotionBlur samples={6} shutterAngle={120}>
-      <AbsoluteFill>{children}</AbsoluteFill>
+      <AbsoluteFill><Stage>{children}</Stage></AbsoluteFill>
     </CameraMotionBlur>
   ) : (
-    <AbsoluteFill>{children}</AbsoluteFill>
+    <AbsoluteFill><Stage>{children}</Stage></AbsoluteFill>
   );
 };
 
@@ -66,7 +69,8 @@ const BlockView: React.FC<{block: Block; keeps: Keep[]; words: Word[]; theme: Th
 };
 
 /** Bloques de motion a pantalla completa sobre el video (la voz sigue debajo). Entran con wipe circular, salen con corte seco. */
-export const MotionLayer: React.FC<{motion: MotionPlan; keeps: Keep[]; words: Word[]; theme: Theme; fps: number}> = ({motion, keeps, words, theme, fps}) => {
+/** `sides`: lado del panel de cada bloque en horizontal (mismo orden que `motion.blocks`). */
+export const MotionLayer: React.FC<{motion: MotionPlan; keeps: Keep[]; words: Word[]; theme: Theme; fps: number; sides?: (PanelSide | null)[]}> = ({motion, keeps, words, theme, fps, sides = []}) => {
   const frames = withUnderlay(motion.blocks.map((b) => blockFrames(b, keeps, fps)), WIPE_FRAMES);
   return (
   <>
@@ -75,7 +79,9 @@ export const MotionLayer: React.FC<{motion: MotionPlan; keeps: Keep[]; words: Wo
       if (!fr) return null;
       return (
         <Sequence key={i} from={fr.from} durationInFrames={fr.duration}>
-          <BlockView block={b} keeps={keeps} words={words} theme={theme} fps={fps} duration={fr.duration} />
+          <SidePanel side={sides[i]}>
+            <BlockView block={b} keeps={keeps} words={words} theme={theme} fps={fps} duration={fr.duration} />
+          </SidePanel>
         </Sequence>
       );
     })}

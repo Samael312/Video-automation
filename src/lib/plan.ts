@@ -3,6 +3,9 @@ import {behindSpans, matteCovers, type MatteInfo} from './matte';
 import {emojisIn} from './emoji';
 import {propAssetErrors, type EmojiDir} from './propAssets';
 import {sfxNamesUsed} from './sfxPlan';
+import type {PanelSide} from './sidePanels';
+import {LATERAL} from './format';
+import {SUBTITLE_LANGUAGES, type SubtitleLine, type SubtitleLanguage} from './subtitleLines';
 import {validateMotion, voiceGaps, type Block, type MotionPlan} from './motion';
 
 export const SCENE_TYPES = ['translate', 'false-friend', 'pronounce', 'mistake', 'example', 'quiz', 'before-after', 'versus', 'listen', 'countdown', 'generated'] as const;
@@ -17,7 +20,7 @@ export type ChatMessage = {text: string; side: 'left' | 'right'; at?: number};
 export type ChatOverlay = {kind: 'chat'; messages: ChatMessage[]; start: number; end: number; y?: number};
 /** Componente GSAP de src/scenes/generated dibujado SIN fondo sobre la profe. `cues`: segundos del video original
  *  (se reubican tras los cortes y llegan al componente como props.cues, en segundos desde el inicio del overlay). */
-export type FxOverlay = {kind: 'fx'; component: string; props?: Record<string, unknown>; cues?: number[]; start: number; end: number; y?: number};
+export type FxOverlay = {kind: 'fx'; component: string; props?: Record<string, unknown>; cues?: number[]; start: number; end: number; y?: number; side?: 'left' | 'right'};
 export type Overlay = LabelOverlay | EmojiOverlay | ItemOverlay | ChatOverlay | FxOverlay;
 export const OVERLAY_KINDS = ['label', 'emoji', 'item', 'chat', 'fx'] as const;
 export const MAX_CHAT_MESSAGES = 4;
@@ -28,7 +31,8 @@ export const CUT_FX = ['none', 'flash', 'shake', 'glitch'] as const;
 export type CutFx = (typeof CUT_FX)[number];
 
 /** `transition`: como entra y sale la escena (defecto fade-slide). */
-export type Scene = {type: SceneType; start: number; end: number; data: Record<string, unknown>; transition?: SceneTransition};
+/** `side` (solo 16:9): lado del panel; la profe se mueve al otro. Sin el, alternan derecha/izquierda. `full` = pantalla completa (tapa a la profe). */
+export type Scene = {type: SceneType; start: number; end: number; data: Record<string, unknown>; transition?: SceneTransition; side?: PanelSide};
 export type SfxName = 'pop' | 'swoosh' | 'tick' | 'ding' | 'pop2' | 'whoosh2' | 'hit' | 'riser' | 'glitch' | 'message' | 'success';
 
 /** Plan de edicion v1. Todos los tiempos son segundos del video ORIGINAL. */
@@ -39,7 +43,9 @@ export type EditPlan = {
   strategy: 'captions' | 'motion' | 'mixed' | 'voice';
   title?: {line1: string; line2: string; start: number; end: number; y?: number; behind?: boolean};
   end?: {start: number; line1: string; line2: string};
-  captions: {maxWords: number; from?: number; until?: number; emphasis?: string[]};
+  /** `language`: idioma de los subtitulos (es/en); sin el, son las palabras del transcript tal cual se dicen.
+   *  `lines`: subtitulos escritos a mano (p. ej. traducidos) con tiempos del video ORIGINAL; si existen, reemplazan a las palabras del transcript. */
+  captions: {maxWords: number; from?: number; until?: number; emphasis?: string[]; language?: SubtitleLanguage; lines?: SubtitleLine[]};
   /** mode 'pulse' (defecto): pulso en cada corte y palabra clave. 'punch': jump-cut, alterna 1 y `punch` (def. 1.12) en cada corte y se queda; las palabras clave siguen pulsando. */
   zoom: {peak: number; duration: number; keywords: string[]; mode?: 'pulse' | 'punch'; punch?: number};
   /** Gancho de los primeros segundos: frase grande sobre el video oscurecido, desde el segundo 0 hasta `end` (original). Max HOOK_MAX_SECONDS. */
@@ -73,6 +79,8 @@ export type ValidateCtx = {
   /** carpetas de emojis que carga cada componente generado (de su codigo); sin dato = cualquiera */
   generatedEmojiDirs?: Record<string, EmojiDir[]>;
   matte?: MatteInfo | null;
+  /** tamano del video normalizado (720x1280 o 1280x720): si se da, label y emoji deben caer dentro del frame */
+  frame?: {width: number; height: number};
 };
 
 /** Archivo con la persona recortada (fondo transparente) que usa `behind`. */
@@ -80,6 +88,8 @@ export const matteFile = (video: string) => video.replace(/\.[^.]+$/, '') + '.ma
 export const usesBehind = (plan: Pick<EditPlan, 'title' | 'overlays'>): boolean =>
   Boolean(plan.title?.behind) || plan.overlays.some((o) => o.kind === 'item' && o.behind);
 
+/** Mitad del ancho que ocupa un label con su flecha (px, aprox.) para comprobar que no tapa la cara en 16:9. */
+const LABEL_HALF_WIDTH = 130;
 export const HOOK_MAX_SECONDS = 2.5;
 export const HOOK_MAX_CHARS = 40;
 export const MIN_SCENE_SECONDS = 1;
@@ -186,6 +196,27 @@ export const validatePlan = (plan: unknown, ctx: ValidateCtx): string[] => {
     if (plan.zoom.punch !== undefined && (!isNum(plan.zoom.punch) || plan.zoom.punch < 1 || plan.zoom.punch > 1.3)) e.push('zoom.punch debe ser un numero entre 1 y 1.3');
   }
 
+  if (isObj(plan.captions)) {
+    const c = plan.captions;
+    if (c.language !== undefined && !(SUBTITLE_LANGUAGES as readonly string[]).includes(c.language as string)) e.push(`captions.language debe ser uno de: ${SUBTITLE_LANGUAGES.join(', ')}`);
+    if (c.lines !== undefined) {
+      if (!Array.isArray(c.lines) || c.lines.length === 0) e.push('captions.lines debe ser una lista con al menos una linea {start, end, text}');
+      else {
+        const sorted = c.lines.every(isObj) ? [...c.lines].sort((a, b) => Number(a.start) - Number(b.start)) : c.lines;
+        let prevEnd = -Infinity;
+        sorted.forEach((l: unknown, i: number) => {
+          const tag = `captions.lines[${i}]`;
+          if (!isObj(l) || !isNum(l.start) || !isNum(l.end) || !isStr(l.text)) return void e.push(`${tag}: necesita start, end (numeros) y text (texto)`);
+          if (l.start >= l.end) return void e.push(`${tag}: start (${l.start}) debe ser menor que end (${l.end})`);
+          if (l.start < 0 || l.end > ctx.duration + 0.5) e.push(`${tag}: queda fuera del video (0..${ctx.duration})`);
+          if (keepIndex(l.start, ctx.keeps) < 0) e.push(`${tag}: empieza en zona cortada (${l.start}); usa los tiempos de un TRAMO conservado`);
+          if (l.text.length > 120) e.push(`${tag}: ${l.text.length} caracteres; maximo 120 (parte la frase en dos lineas)`);
+          if (l.start < prevEnd - 0.05) e.push(`${tag}: se solapa con la linea anterior (sin solapes entre lineas)`);
+          prevEnd = Math.max(prevEnd, l.end);
+        });
+      }
+    }
+  }
   if (plan.cutFx !== undefined && !(CUT_FX as readonly string[]).includes(plan.cutFx as string)) e.push(`cutFx debe ser uno de: ${CUT_FX.join(', ')}`);
 
   // ----- hook (opcional) -----
@@ -223,6 +254,7 @@ export const validatePlan = (plan: unknown, ctx: ValidateCtx): string[] => {
       else validateSceneData(s.type as SceneType, s.data, ctx).forEach((m) => e.push(`${tag} (${String(s.type)}): ${m}`));
       if (s.type === 'generated' && isObj(s.data)) e.push(...propAssetErrors(s.data.props, ctx, `scenes[${i}].data.props`, ctx.generatedEmojiDirs?.[String(s.data.component)]));
       if (s.transition !== undefined && !(SCENE_TRANSITIONS as readonly string[]).includes(s.transition as string)) e.push(`${tag}: transition debe ser una de: ${SCENE_TRANSITIONS.join(', ')}`);
+      if (s.side !== undefined && !['left', 'right', 'full'].includes(s.side as string)) e.push(`${tag}: side debe ser left, right o full`);
       if (!isNum(s.start) || !isNum(s.end)) return void e.push(`${tag}: start y end deben ser numeros`);
       if (s.start >= s.end) return void e.push(`${tag}: start (${s.start}) debe ser menor que end (${s.end})`);
       if (s.start < 0 || s.end > ctx.duration) e.push(`${tag}: queda fuera del video (0..${ctx.duration})`);
@@ -250,6 +282,16 @@ export const validatePlan = (plan: unknown, ctx: ValidateCtx): string[] => {
       if (!isNum(o.start) || !isNum(o.end) || o.start >= o.end) return void e.push(`${tag}: start y end deben ser numeros con start < end`);
       if ((o.kind === 'label' || o.kind === 'emoji') && (!isNum(o.x) || !isNum(o.y))) return void e.push(`${tag}: ${o.kind} necesita x, y (numeros)`);
       if (o.y !== undefined && !isNum(o.y)) e.push(`${tag}: y debe ser un numero`);
+      if (ctx.frame && (o.kind === 'label' || o.kind === 'emoji') && isNum(o.x) && isNum(o.y) && (o.x < 0 || o.x > ctx.frame.width || o.y < 0 || o.y > ctx.frame.height)) {
+        e.push(`${tag}: x,y (${o.x}, ${o.y}) caen fuera del frame ${ctx.frame.width}x${ctx.frame.height}${ctx.frame.width > ctx.frame.height ? ' (video horizontal 16:9: x 0-1280, y 0-720)' : ''}`);
+      }
+      // Horizontal: la cara de la profe (centro del frame) nunca se tapa; label y emoji van en los laterales
+      if (ctx.frame && ctx.frame.width > ctx.frame.height && (o.kind === 'label' || o.kind === 'emoji') && isNum(o.x)) {
+        const half = o.kind === 'label' ? LABEL_HALF_WIDTH : (isNum(o.size) ? o.size : 100) / 2;
+        if (o.x + half > LATERAL.face.min && o.x - half < LATERAL.face.max) {
+          e.push(`${tag}: x=${o.x} tapa la cara de la profe (zona x ${LATERAL.face.min}-${LATERAL.face.max} en 16:9); ponlo a la izquierda (x <= ${LATERAL.face.min - half}) o a la derecha (x >= ${LATERAL.face.max + half})`);
+        }
+      }
       if (keepIndex(o.start, ctx.keeps) < 0) e.push(`${tag}: empieza en zona cortada (${o.start}); muevelo a un tramo conservado`);
       if (o.kind === 'emoji') {
         const m = missingEmoji(o.file, ctx);
@@ -260,6 +302,7 @@ export const validatePlan = (plan: unknown, ctx: ValidateCtx): string[] => {
         if (!isStr(o.text)) e.push(`${tag}: falta text`);
       }
       if (o.kind === 'fx') {
+        if (o.side !== undefined && o.side !== 'left' && o.side !== 'right') e.push(`${tag}: side debe ser left o right`);
         if (!isStr(o.component)) e.push(`${tag}: falta component (una escena de src/scenes/generated)`);
         else if (!ctx.knownGenerated.includes(o.component)) e.push(`${tag}: component "${o.component}" no esta registrado (conocidos: ${ctx.knownGenerated.join(', ') || 'ninguno'})`);
         if (o.props !== undefined && !isObj(o.props)) e.push(`${tag}: props debe ser un objeto`);

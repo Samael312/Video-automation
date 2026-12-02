@@ -16,7 +16,7 @@ const REQ_RENDER = ['claude', 'venv', 'ffmpeg', 'node_modules'];
 const REQ_CLAUDE = ['claude'];
 
 // Archivos intermedios de un video que dejan de valer si cambia el audio/video de entrada (solo estos nombres, nunca comodines).
-const SUFIJOS_PREPARACION = ['.mp4', '.raw.wav', '.transcript.json', '.transcript.whisper.json', '.cuts.json', '.edit.json', '.matte.json', '.matte.webm'];
+const SUFIJOS_PREPARACION = ['.mp4', '.edit.prev.json', '.raw.wav', '.transcript.json', '.transcript.whisper.json', '.cuts.json', '.edit.json', '.matte.json', '.matte.webm'];
 const EXT_ENTRADA = ['mov', 'mp4', 'm4v', 'm4a', 'mp3', 'wav', 'ogg', 'opus'];
 
 const err = (status, error, extra = {}) => ({ok: false, status, error, ...extra});
@@ -224,7 +224,7 @@ function crearFlujo(opts) {
   }
 
   // ----- operaciones -----
-  async function empezar(plan, nombre, estilo) {
+  async function empezar(plan, nombre, estilo, subtitulos = 'original') {
     const validar = (e) => {
       if (!e.entrada) return err(400, 'Primero sube el audio o el video.');
       if (!prompts.estiloParaEntrada(e.entrada.tipo).includes(estilo)) return err(400, e.entrada.tipo === 'audio' ? 'Una nota de voz solo se edita con el estilo "voz".' : 'Ese estilo no sirve para un video con cámara.');
@@ -233,17 +233,17 @@ function crearFlujo(opts) {
     const p = await previo(plan, nombre, {req: REQ_PIPELINE, fases: ['subido', 'error', 'necesita_accion', 'interrumpido', 'revision', 'listo'], validar});
     if (!p.ok) return p;
     const e = p.estado;
-    return lanzar('empezar', plan, nombre, true, (job, c) => cuerpoEmpezar(job, c, plan, nombre, e, estilo), 'subido');
+    return lanzar('empezar', plan, nombre, true, (job, c) => cuerpoEmpezar(job, c, plan, nombre, e, estilo, subtitulos), 'subido');
   }
 
   /** Cuerpo comun de "empezar": prepara el audio/video y deja a Claude armar el plan hasta el preview. */
-  async function cuerpoEmpezar(job, c, plan, nombre, e, estilo) {
-    c.estado({estilo, error: null, accion: null, resumen: '', trabajo: job.id});
+  async function cuerpoEmpezar(job, c, plan, nombre, e, estilo, subtitulos) {
+    c.estado({estilo, subtitulos: estadoMod.SUBTITULOS.includes(subtitulos) ? subtitulos : 'original', error: null, accion: null, resumen: '', trabajo: job.id});
     if (!(await preparar(job, c, plan, nombre, e))) return;
     c.estado({fase: 'planificando', mensaje: 'Claude está armando el plan de edición…', trabajo: job.id});
     c.progreso('Claude está armando el plan de edición…');
     const sessionId = uuid();
-    const prompt = prompts.promptPlanificar({plan, nombre, archivo: e.entrada.archivo, estilo});
+    const prompt = prompts.promptPlanificar({plan, nombre, archivo: e.entrada.archivo, estilo, subtitulos: estadoMod.SUBTITULOS.includes(subtitulos) ? subtitulos : 'original'});
     const r = await ejecutarClaude(job, c, prompts.argsClaude({sessionId}), prompt);
     if (job.cancelado) return;
     if (r.falta) return c.estado({fase: 'error', error: r.falta, trabajo: null});
@@ -310,6 +310,12 @@ function crearFlujo(opts) {
     if (!fs.existsSync(pub(`${nombre}.edit.json`))) return err(400, 'Todavía no hay un plan de edición: usa "Empezar edición".');
     const e = p.estado;
     return lanzar('cambios', plan, nombre, true, async (job, c) => {
+      // copia del plan actual: al terminar se compara para mostrar (y limitar el preview a) solo lo que cambio
+      try {
+        fs.copyFileSync(pub(`${nombre}.edit.json`), pub(`${nombre}.edit.prev.json`));
+      } catch {
+        c.log('No se pudo guardar la copia anterior del plan.');
+      }
       c.estado({fase: 'planificando', mensaje: 'Aplicando tus cambios…', trabajo: job.id, error: null, accion: null, cambios: [...e.cambios, {texto: limpio, en: new Date().toISOString()}]});
       c.progreso('Aplicando tus cambios…');
       let sessionId = e.sessionId;
@@ -391,7 +397,7 @@ function crearFlujo(opts) {
     }
     if (!e.entrada) return err(400, 'Primero sube el audio o el video.');
     if (!e.estilo) return err(400, 'Elige un estilo de edición primero.');
-    return empezar(plan, nombre, e.estilo);
+    return empezar(plan, nombre, e.estilo, e.subtitulos);
   }
 
   return {empezar, empezarDesdeGuion, cambios, aprobar, recomendar, reintentar, preparado};

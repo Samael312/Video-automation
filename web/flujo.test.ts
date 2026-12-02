@@ -270,6 +270,15 @@ describe('cambios', () => {
     expect(estado().fase).toBe('revision');
     expect(estado().cambios.slice(-1)[0].texto).toBe('quita la música');
   });
+  it('guarda la copia anterior del plan y pide una edición incremental', async () => {
+    const f = crear();
+    await enRevision(f);
+    fs.writeFileSync(path.join(root, 'public', `${N}.edit.json`), '{"version":1,"marca":"antes"}');
+    await esperarFin(await f.cambios(PLAN, N, 'cambia el título'));
+    expect(fs.readFileSync(path.join(root, 'public', `${N}.edit.prev.json`), 'utf8')).toContain('antes');
+    expect(llamadasClaude[0].prompt).toContain('EDICIÓN INCREMENTAL');
+    expect(llamadasClaude[0].prompt).toContain('--changes');
+  });
   it('rechaza texto vacío, enorme o un video que aún no tiene plan', async () => {
     const f = crear();
     expect(await f.cambios(PLAN, N, '   ')).toMatchObject({ok: false, status: 400});

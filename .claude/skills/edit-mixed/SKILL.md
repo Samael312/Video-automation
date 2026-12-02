@@ -28,6 +28,8 @@ description: Edita un video de la profe de inglés para TikTok mezclando la prof
 - **Diálogo o ejemplo de conversación**: `chat` en vez de escena; deja a la profe a la vista.
 - `zoom.keywords`: las palabras en inglés enseñadas.
 
+- En **16:9 horizontal** las escenas salen en un **panel lateral** y la profe se desplaza al otro lado (su cara no se tapa): elige escenas de poco texto (`translate`, `false-friend`, `quiz`) (ver "Video horizontal 16:9" en `video-base`).
+
 ## Qué evitar
 - **Escena en el gancho** (primeros ~2.5 s): ahí va el título sobre la profe.
 - Más de 3 escenas en videos de menos de 30 s (más de eso es `edit-motion`).

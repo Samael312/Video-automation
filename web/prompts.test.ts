@@ -66,6 +66,25 @@ describe('prompts', () => {
     expect(t).toContain('RESUMEN:');
     expect(t).toContain('NECESITA_ACCION:');
   });
+  it('planificar: subtítulos traducidos piden captions.lines; "original" no dice nada', () => {
+    const en = p.promptPlanificar({plan: 'NAV', nombre: 'EVE', archivo: 'EVE.mp4', estilo: 'mixed', subtitulos: 'en'});
+    expect(en).toContain('Subtítulos: inglés');
+    expect(en).toContain('captions.lines');
+    expect(p.promptPlanificar({plan: 'NAV', nombre: 'EVE', archivo: 'EVE.mp4', estilo: 'mixed', subtitulos: 'es'})).toContain('Subtítulos: español');
+    for (const s of ['original', undefined, 'fr', '"; rm -rf']) {
+      expect(p.promptPlanificar({plan: 'NAV', nombre: 'EVE', archivo: 'EVE.mp4', estilo: 'mixed', subtitulos: s})).not.toContain('Subtítulos:');
+    }
+  });
+  it('cambios: edicion incremental con plan-diff y preview solo de lo cambiado', () => {
+    for (const t of [p.promptCambios({nombre: 'EVE', texto: 'quita la musica'}), p.promptCambiosSinSesion({nombre: 'EVE', texto: 'quita la musica'})]) {
+      expect(t).toContain('EDICIÓN INCREMENTAL');
+      expect(t).toContain('EVE.edit.prev.json');
+      expect(t).toContain('npm run plan-diff -- EVE');
+      expect(t).toContain('npm run preview -- EVE --changes');
+      expect(t).toMatch(/nunca Write del plan entero/);
+    }
+    expect(p.PERMITIDAS).toContain('Bash(npm run plan-diff *)');
+  });
   it('rechaza nombres inseguros', () => {
     expect(() => p.promptPlanificar({plan: '../x', nombre: 'a', archivo: 'a.mp4', estilo: 'mixed'})).toThrow();
     expect(() => p.promptPlanificar({plan: 'a', nombre: 'a b', archivo: 'a.mp4', estilo: 'mixed'})).toThrow();

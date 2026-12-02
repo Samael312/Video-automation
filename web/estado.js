@@ -6,6 +6,8 @@ const crypto = require('crypto');
 const FASES = ['sin_grabar', 'subido', 'preparando', 'planificando', 'revision', 'renderizando', 'listo', 'error', 'necesita_accion', 'interrumpido'];
 const EN_CURSO = ['preparando', 'planificando', 'renderizando'];
 const ESTILOS = ['captions', 'motion', 'mixed', 'voice'];
+// Idioma de los subtitulos: como se dicen (original) o traducidos a ingles / espanol
+const SUBTITULOS = ['original', 'en', 'es'];
 const EXT_ENTRADA = ['mov', 'mp4', 'm4v', 'm4a', 'mp3', 'wav', 'ogg', 'opus'];
 const EXT_AUDIO = ['m4a', 'mp3', 'wav', 'ogg', 'opus'];
 const NOMBRE_SEGURO = /^[A-Za-z0-9_-]{1,120}$/;
@@ -80,6 +82,7 @@ function sanear(raw, plan, nombre, faseDefecto) {
   }
   let estilo = ESTILOS.includes(r.estilo) ? r.estilo : null;
   if (entrada && entrada.tipo === 'audio' && estilo) estilo = 'voice';
+  const subtitulos = SUBTITULOS.includes(r.subtitulos) ? r.subtitulos : 'original';
   const cambios = (Array.isArray(r.cambios) ? r.cambios : [])
     .filter((c) => esObjeto(c) && typeof c.texto === 'string' && c.texto.trim())
     .map((c) => ({texto: c.texto.slice(0, 1500), en: fechaValida(c.en)}))
@@ -91,6 +94,7 @@ function sanear(raw, plan, nombre, faseDefecto) {
     nombre,
     fase: FASES.includes(r.fase) ? r.fase : faseDefecto,
     estilo,
+    subtitulos,
     entrada,
     sessionId: textoONull(r.sessionId, 100),
     resumen: texto(r.resumen),
@@ -240,6 +244,20 @@ function listarListos(inputDir) {
   return out.sort((a, b) => b.actualizado.localeCompare(a.actualizado));
 }
 
+/** Videos que se empezaron y todavia no estan listos (subidos, en curso, en revision o con aviso), el mas reciente primero. */
+const FASES_EN_PROCESO = ['preparando', 'planificando', 'revision', 'renderizando', 'error', 'necesita_accion', 'interrumpido'];
+function listarEnProceso(inputDir) {
+  const out = [];
+  for (const plan of planes(inputDir)) {
+    for (const nombre of nombresDePlan(inputDir, plan)) {
+      const e = leerEstado(inputDir, plan, nombre);
+      if (!FASES_EN_PROCESO.includes(e.fase) || !e.entrada) continue;
+      out.push({plan, nombre, fase: e.fase, mensaje: e.mensaje, estilo: e.estilo, actualizado: e.actualizado});
+    }
+  }
+  return out.sort((a, b) => b.actualizado.localeCompare(a.actualizado));
+}
+
 /** Lee las líneas del log (sin vacías) y devuelve como mucho las últimas MAX_LOG. */
 function lineasDeLog(file) {
   try {
@@ -275,4 +293,4 @@ function leerLog(inputDir, plan, nombre, max = 200) {
   return lineasDeLog(file).slice(-n);
 }
 
-module.exports = {CARPETAS_SIN_GUION, esSinGuion, existeVideo, nombreOcupado, planDeVideo, adoptarEditado, FASES, EN_CURSO, NOMBRE_SEGURO, PLAN_SEGURO, EXT_AUDIO, estadoPath, leerEstado, escribirEstado, marcarInterrumpidos, estadosDePlan, listarListos, agregarLog, leerLog};
+module.exports = {SUBTITULOS, CARPETAS_SIN_GUION, esSinGuion, existeVideo, nombreOcupado, planDeVideo, adoptarEditado, FASES, EN_CURSO, NOMBRE_SEGURO, PLAN_SEGURO, EXT_AUDIO, estadoPath, leerEstado, escribirEstado, marcarInterrumpidos, estadosDePlan, listarListos, listarEnProceso, FASES_EN_PROCESO, agregarLog, leerLog};

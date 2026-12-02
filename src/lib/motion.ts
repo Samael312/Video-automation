@@ -20,8 +20,8 @@ export type Beat = {
   to?: string;
   frame?: 'player' | 'phone';
 };
-/** Tramo en que la profe no se ve: motion a pantalla completa. */
-export type Block = {start: number; end: number; bg: 'light' | 'dark'; beats: Beat[]};
+/** Tramo de motion. Vertical: pantalla completa (la profe no se ve). Horizontal: panel lateral (`side`; sin el alternan) y la profe se ve al otro lado; `full` = pantalla completa. */
+export type Block = {start: number; end: number; bg: 'light' | 'dark'; beats: Beat[]; side?: 'left' | 'right' | 'full'};
 export type MotionPlan = {blocks: Block[]};
 
 export const MIN_BEAT = 0.4;
@@ -91,6 +91,7 @@ export const validateMotion = (motion: unknown, ctx: ValidateCtx, scenes: {start
     if (!isObj(b)) return void e.push(`${tag}: debe ser un objeto`);
     if (!isNum(b.start) || !isNum(b.end) || b.start >= b.end) return void e.push(`${tag}: start y end deben ser numeros con start < end`);
     if (!BGS.includes(b.bg as string)) e.push(`${tag}: bg debe ser light o dark`);
+    if (b.side !== undefined && !['left', 'right', 'full'].includes(b.side as string)) e.push(`${tag}: side debe ser left, right o full`);
     const a = keepIndexOf(b.start, ctx.keeps);
     const z = keepIndexOf(b.end, ctx.keeps);
     if (a < 0 || z < 0 || a !== z) e.push(`${tag}: cruza un corte o cae en zona cortada (${b.start}..${b.end}); debe quedar dentro de un solo tramo conservado`);

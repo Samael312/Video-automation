@@ -13,7 +13,7 @@ El video **alterna** la profe en cámara con **bloques** de motion a pantalla co
 - Gancho (título) y CTA: la profe en cámara. Ningún bloque en los primeros ~2.5 s ni después de `end.start`.
 - Entre bloques: 1–3 s de profe.
 - Reglas o errores numerados ("3 errores…"): un `item` (ver `video-base/templates.md`) en el tramo de profe antes de cada bloque, para que se sepa en qué punto va.
-- Motion ≈ 60–75 % de la duración final.
+- Motion ≈ 60–75 % de la duración final (en **16:9 horizontal** los bloques son paneles laterales y la profe sigue visible: 50–70 %).
 
 **La referencia `m_1` da solo el estilo** (ritmo, tipografía, movimiento, paleta). Los emojis, objetos y textos salen **del contenido del video**: lo que la profe nombra o ilustra en ese beat. Nunca copies recursos de la referencia (cerebro, candado, reloj…) si ella no habla de eso.
 

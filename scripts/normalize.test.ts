@@ -34,3 +34,27 @@ describe('normalizeFilter', () => {
     expect(f.indexOf('tonemap')).toBeLessThan(f.indexOf('scale=720'));
   });
 });
+
+describe('formato de salida', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const {targetSize, displaySize, PORTRAIT, LANDSCAPE} = require('./normalize.js');
+  test('16:9 horizontal -> 1280x720 (sin recortar a vertical)', () => {
+    expect(targetSize({width: 1920, height: 1080})).toBe(LANDSCAPE);
+    const f = normalizeFilter({width: 1920, height: 1080, color_transfer: 'bt709'});
+    expect(f).toContain('scale=1280:720:force_original_aspect_ratio=increase');
+    expect(f).toContain('crop=1280:720');
+  });
+  test('vertical, cuadrado o sin datos -> 720x1280', () => {
+    expect(targetSize({width: 1080, height: 1920})).toBe(PORTRAIT);
+    expect(targetSize({width: 1000, height: 1000})).toBe(PORTRAIT);
+    expect(targetSize({})).toBe(PORTRAIT);
+  });
+  test('movil grabado de lado: la rotacion decide el formato', () => {
+    // codificado 1920x1080 pero girado 90: se ve vertical
+    expect(targetSize({width: 1920, height: 1080, tags: {rotate: '90'}})).toBe(PORTRAIT);
+    expect(targetSize({width: 1920, height: 1080, side_data_list: [{rotation: -90}]})).toBe(PORTRAIT);
+    // codificado 1080x1920 girado 90: se ve horizontal
+    expect(displaySize({width: 1080, height: 1920, tags: {rotate: '270'}})).toEqual({w: 1920, h: 1080});
+    expect(targetSize({width: 1080, height: 1920, tags: {rotate: '270'}})).toBe(LANDSCAPE);
+  });
+});

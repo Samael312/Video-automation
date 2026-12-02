@@ -26,6 +26,7 @@
       <a class="menu-item" id="nav-desde" href="#/desde-guion"><span class="menu-ico" aria-hidden="true">🎙️</span>Video desde guion</a>
       <a class="menu-item" id="nav-editar" href="#/editar"><span class="menu-ico" aria-hidden="true">🎬</span>Editar video</a>
       <a class="menu-item" id="nav-audio" href="#/audio"><span class="menu-ico" aria-hidden="true">🔊</span>Audio a video</a>
+      <a class="menu-item" id="nav-proceso" href="#/en-proceso"><span class="menu-ico" aria-hidden="true">⏳</span>En proceso<span id="nav-proceso-n" class="menu-badge" hidden></span></a>
       <a class="menu-item menu-aparte" id="nav-videos" href="#/videos"><span class="menu-ico" aria-hidden="true">📚</span>Mis videos</a>
     </nav>
   </aside>
@@ -45,6 +46,12 @@
       <a class="opcion" href="#/audio"><span class="opcion-ico" aria-hidden="true">🔊</span><strong>Audio a video</strong><span>Solo tu voz: las escenas se hacen con motion graphics.</span></a>
       <a class="opcion" href="#/desde-guion"><span class="opcion-ico" aria-hidden="true">🎙️</span><strong>Video desde guion</strong><span>Elige un guion y una voz; no hace falta grabar.</span></a>
     </nav>
+    <section class="ultimos" id="proceso-sec" hidden>
+      <div class="titulo-seccion">
+        <h2>En proceso</h2>
+      </div>
+      <div id="proceso-lista" class="rejilla rejilla-videos"></div>
+    </section>
     <section class="ultimos">
       <div class="titulo-seccion">
         <h2>Últimos videos</h2>
@@ -131,6 +138,16 @@
   <!-- ===== elegir guion para editar video / audio a video (secciones 3 y 4) ===== -->
   <div class="contenedor" id="vista-elegir" hidden></div>
 
+  <!-- ===== videos en proceso (empezados, aun no listos) ===== -->
+  <div class="contenedor" id="vista-proceso" hidden>
+    <header class="hero">
+      <span class="insignia">⏳ En proceso</span>
+      <h1>Videos <span class="grad">en proceso</span></h1>
+      <p>Los que estás editando o renderizando. Toca uno para entrar y ver cómo va.</p>
+    </header>
+    <div id="proceso-lista-pagina" class="rejilla rejilla-videos"></div>
+  </div>
+
   <!-- ===== biblioteca de videos terminados ===== -->
   <div class="contenedor" id="vista-videos" hidden>
     <header class="hero">
@@ -138,6 +155,12 @@
       <h1>Mis <span class="grad">videos</span></h1>
       <p>Los videos que ya están listos para publicar.</p>
     </header>
+    <section class="ultimos" id="proceso-sec-videos" hidden>
+      <div class="titulo-seccion">
+        <h2>En proceso</h2>
+      </div>
+      <div id="proceso-lista-videos" class="rejilla rejilla-videos"></div>
+    </section>
     <div id="videos-lista" class="rejilla rejilla-videos"></div>
   </div>
 

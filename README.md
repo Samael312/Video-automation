@@ -1,6 +1,6 @@
 # video-automation
 
-Automatiza la edición de TikToks (9:16) para una profe de inglés online: transcripción, cortes de silencio, subtítulos, transiciones y motion graphics.
+Automatiza la edición de TikToks (9:16) y de videos horizontales (16:9, según el formato del video de entrada) para una profe de inglés online: transcripción, cortes de silencio, subtítulos, transiciones y motion graphics.
 **Manual de uso: [`docs/MANUAL.md`](docs/MANUAL.md)** (instalación, flujo diario con las skills `/edit-router`, `/edit-captions`, `/edit-motion`, `/edit-mixed`, `/edit-voice` (guion + nota de voz, o solo guion con la voz clonada), problemas comunes).
 
 Diseño completo: [`docs/superpowers/specs/2026-11-12-tiktok-auto-editor-design.md`](docs/superpowers/specs/2026-11-12-tiktok-auto-editor-design.md).

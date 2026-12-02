@@ -196,3 +196,55 @@ describe('validatePlan: carpeta de emojis del componente', () => {
     expect(validatePlan(p, c).join(' | ')).toContain('public/emoji3d');
   });
 });
+
+describe('validatePlan: frame horizontal / vertical', () => {
+  const label = (x: number, y: number) => ({...base(), overlays: [{kind: 'label', text: 'a', start: 2, end: 3, x, y, dir: 'left' as const}]});
+  const withFrame = (frame: {width: number; height: number}) => ({...ctx, frame});
+  test('en 16:9 un label en y 900 cae fuera (era valido en vertical)', () => {
+    expect(validatePlan(label(300, 900), withFrame({width: 1280, height: 720})).join()).toContain('fuera del frame 1280x720');
+    expect(validatePlan(label(300, 900), withFrame({width: 720, height: 1280}))).toEqual([]);
+  });
+  test('en 16:9 x hasta 1280 vale', () => {
+    expect(validatePlan(label(1100, 300), withFrame({width: 1280, height: 720}))).toEqual([]);
+  });
+  test('sin frame no se comprueba', () => expect(validatePlan(label(5000, 5000), ctx)).toEqual([]));
+});
+
+describe('validatePlan: captions.lines y language', () => {
+  const withCaps = (captions: Record<string, unknown>) => ({...base(), captions: {maxWords: 4, ...captions}});
+  const ok = {language: 'en', lines: [{start: 1, end: 3, text: 'Hello there'}, {start: 3.2, end: 5, text: 'my friend'}]};
+  test('lineas traducidas validas', () => expect(errs(withCaps(ok))).toEqual([]));
+  test('idioma desconocido', () => has(withCaps({language: 'fr'}), 'captions.language'));
+  test('lines vacio', () => has(withCaps({lines: []}), 'captions.lines'));
+  test('linea sin text o start >= end', () => {
+    has(withCaps({lines: [{start: 1, end: 2}]}), 'necesita start, end');
+    has(withCaps({lines: [{start: 3, end: 2, text: 'x'}]}), 'debe ser menor');
+  });
+  test('empieza en zona cortada (cuts: 1-8 y 9-19)', () => has(withCaps({lines: [{start: 8.3, end: 8.8, text: 'x'}]}), 'zona cortada'));
+  test('solapes y texto demasiado largo', () => {
+    has(withCaps({lines: [{start: 1, end: 4, text: 'a'}, {start: 3, end: 5, text: 'b'}]}), 'se solapa');
+    has(withCaps({lines: [{start: 1, end: 4, text: 'x'.repeat(121)}]}), 'maximo 120');
+  });
+  test('sin lines ni language no cambia nada', () => expect(errs(withCaps({}))).toEqual([]));
+});
+
+describe('validatePlan: 16:9 cara libre y side', () => {
+  const land = {...ctx, frame: {width: 1280, height: 720}};
+  const label = (x: number) => ({...base(), overlays: [{kind: 'label', text: 'a', start: 2, end: 3, x, y: 250, dir: 'left' as const}]});
+  const emoji = (x: number) => ({...base(), overlays: [{kind: 'emoji', file: 'x', start: 2, end: 3, x, y: 360, size: 100}]});
+  test('label o emoji sobre la cara en 16:9 es error', () => {
+    expect(validatePlan(label(640), land).join()).toContain('tapa la cara');
+    expect(validatePlan(label(450), land).join()).toContain('tapa la cara');
+    expect(validatePlan(emoji(600), land).join()).toContain('tapa la cara');
+  });
+  test('en los laterales vale (guia: label 250 / 1030, emoji 150 / 1130)', () => {
+    for (const x of [250, 1030]) expect(validatePlan(label(x), land)).toEqual([]);
+    for (const x of [150, 1130]) expect(validatePlan(emoji(x), land)).toEqual([]);
+  });
+  test('en vertical no aplica', () => expect(validatePlan(label(300), {...ctx, frame: {width: 720, height: 1280}})).toEqual([]));
+  test('side de escena, bloque y fx', () => {
+    has({...base(), scenes: [scene({side: 'centro' as never})]}, 'side debe ser');
+    expect(errs({...base(), scenes: [scene({side: 'left'}), scene({start: 5, end: 7, side: 'full'})]})).toEqual([]);
+    has({...base(), overlays: [{kind: 'fx', component: 'demo', start: 2, end: 3, side: 'full'}]}, 'side debe ser left o right');
+  });
+});

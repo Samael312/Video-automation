@@ -73,9 +73,14 @@ describe('servidor (smoke)', () => {
     expect(c.map((x: {name: string}) => x.name)).toEqual(['PLANX']);
     const v = JSON.parse((await pedir('/api/videos')).body);
     expect(v.map((x: {nombre: string; plan: string}) => [x.plan, x.nombre])).toEqual([['VIDEOS_PROFE', 'ED1']]);
+    expect(JSON.parse((await pedir('/api/en-proceso')).body)).toEqual([]);
     const e = await pedir('/api/video/PLANX/G1');
     expect(e.status).toBe(200);
     expect(JSON.parse(e.body).estado.fase).toBe('sin_grabar');
+  });
+  it('quitar un video en proceso: solo si está en proceso y con nombre válido', async () => {
+    expect((await pedir('/api/en-proceso/PLANX/G1/eliminar', {method: 'POST', headers: json, body: '{}'})).status).toBe(404);
+    expect((await pedir('/api/en-proceso/PLANX/a%20b/eliminar', {method: 'POST', headers: json, body: '{}'})).status).toBe(400);
   });
   it('Host u Origin ajenos → 403', async () => {
     expect((await pedir('/api/carpetas', {headers: {host: 'evil.com'}})).status).toBe(403);
@@ -99,6 +104,6 @@ describe('servidor (smoke)', () => {
     const r = await pedir('/api/video/PLANX/G1/empezar', {method: 'POST', headers: json, body: JSON.stringify({estilo: 'mixed'})});
     expect(r.status).toBe(202);
     expect(JSON.parse(r.body)).toEqual({trabajo: 'T1'});
-    expect(llamadas.slice(-1)[0]).toEqual(['empezar', 'PLANX', 'G1', 'mixed']);
+    expect(llamadas.slice(-1)[0]).toEqual(['empezar', 'PLANX', 'G1', 'mixed', undefined]);
   });
 });

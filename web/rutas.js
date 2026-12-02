@@ -157,6 +157,20 @@ function crearRutas(deps) {
     [G, /^\/api\/estado$/, async (req, res) => send(res, 200, {...(await checkClaude()), ocupado: Boolean(gestor.activoPesado())})],
     [G, /^\/api\/requisitos$/, (req, res) => send(res, 200, revisarRequisitos())],
     [G, /^\/api\/videos$/, (req, res) => send(res, 200, listaListos())],
+    // videos empezados y aun no listos (para poder volver a ellos al salir de su pantalla); `activo`: hay un trabajo corriendo
+    [G, /^\/api\/en-proceso$/, (req, res) => send(res, 200, estadoMod.listarEnProceso(INPUT).map((v) => ({...v, activo: Boolean(gestor.activoDe(v.plan, v.nombre))})))],
+
+    // quitar un video en proceso: borra su grabacion, lo intermedio y su estado (el guion y lo ya exportado se quedan)
+    [P, /^\/api\/en-proceso\/([^/]+)\/([^/]+)\/eliminar$/, (req, res, [plan, nombre]) => {
+      if (!estadoMod.PLAN_SEGURO.test(plan) || !estadoMod.NOMBRE_SEGURO.test(nombre)) return send(res, 400, {error: 'Nombre no válido'});
+      if (gestor.activoDe(plan, nombre)) return send(res, 409, {error: 'Se está trabajando en este video. Cancélalo primero.'});
+      if (!estadoMod.listarEnProceso(INPUT).some((v) => v.plan === plan && v.nombre === nombre)) return send(res, 404, {error: 'Ese video no está en proceso.'});
+      for (const ext of files.EXT_PERMITIDAS) fs.rmSync(path.join(INPUT, plan, `${nombre}.${ext}`), {force: true});
+      fs.rmSync(estadoMod.estadoPath(INPUT, plan, nombre), {force: true});
+      fs.rmSync(path.join(INPUT, plan, `${nombre}.log`), {force: true});
+      for (const suf of SUFIJOS_PREPARACION) fs.rmSync(path.join(ROOT, 'public', `${nombre}${suf}`), {force: true});
+      return send(res, 200, {ok: true});
+    }],
 
     // planes y guiones
     [G, /^\/api\/carpetas$/, (req, res) => send(res, 200, lib.listFolders(INPUT))],
@@ -207,7 +221,7 @@ function crearRutas(deps) {
     }],
     [P, new RegExp(`^\\/api\\/video\\/([^/]+)\\/([^/]+)\\/(${ACCIONES_VIDEO.join('|')})$`), async (req, res, [plan, nombre, accion]) => {
       const cuerpo = await readJson(req);
-      const r = accion === 'empezar' ? await flujo.empezar(plan, nombre, cuerpo.estilo)
+      const r = accion === 'empezar' ? await flujo.empezar(plan, nombre, cuerpo.estilo, cuerpo.subtitulos)
         : accion === 'recomendar' ? await flujo.recomendar(plan, nombre)
         : accion === 'cambios' ? await flujo.cambios(plan, nombre, cuerpo.texto)
         : accion === 'aprobar' ? await flujo.aprobar(plan, nombre)

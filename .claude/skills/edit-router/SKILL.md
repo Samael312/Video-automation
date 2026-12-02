@@ -18,6 +18,8 @@ npm run inspect -- VIDEO
 ```
 
 ## 2. Clasificar
+Si el usuario quiere subtítulos en otro idioma que el hablado, no cambia la estrategia: anótalo y pásalo a la skill elegida (ver "Idioma de los subtítulos" en `video-base`).
+Antes mira la línea `# FORMATO:` que imprime `inspect`: si el video es **16:9 horizontal**, la estrategia se elige igual (por lo que dice la profe), pero tenlo en cuenta al recomendar: en horizontal `edit-captions` y `edit-mixed` lucen más y `edit-motion` debe dejar más tiempo a la profe en cámara (ver "Video horizontal 16:9" en `video-base`). Dilo en la recomendación (`Formato: 16:9 horizontal`).
 Lee el transcript de `inspect` y elige **uno** de los 9 formatos. Señales típicas:
 
 | Formato | Señales en lo que dice | Estrategia |
